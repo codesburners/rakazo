@@ -1,7 +1,6 @@
 # The published app image, plus what the shared start script needs to set the disk's owner
 # before it drops to the node user.
-ARG RAKAZO_IMAGE_TAG=latest
-FROM ghcr.io/elie222/rakazo/app:${RAKAZO_IMAGE_TAG}
+FROM ghcr.io/codesburners/rakazo/app:sha-3d606e57fe181cd33b604265a3f49e96bdd88a4f
 USER root
 COPY --chmod=755 infra/sandboxes/computer/apt-security.sh /tmp/apt-security.sh
 RUN /tmp/apt-security.sh \
