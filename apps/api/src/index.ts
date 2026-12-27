@@ -40,24 +40,14 @@ memoryDiagnostic.unref();
 
 try {
   const env = loadEnv();
-  const { app, stop, handleUpgrade, handleInboundUpgrade, warmPluginMarketplace } = await createApp(
+  const { app, stop, handleUpgrade, handleInboundUpgrade } = await createApp(
     {
       ...env,
       logger,
     },
   );
   logMemory("after createApp");
-  void bestEffort(
-    "warm plugin marketplace",
-    (async () => {
-      logMemory("before marketplace warmup");
-      try {
-        await warmPluginMarketplace();
-      } finally {
-        logMemory("after marketplace warmup");
-      }
-    })(),
-  );
+  // Marketplace catalogs load on demand; skip eager startup warm-up on constrained hosts.
   const server = serve({ fetch: app.fetch, port: env.port, hostname: env.apiHost }, () => {
     logger.info("api listening", { "http.host": env.apiHost, "http.port": env.port });
   });
