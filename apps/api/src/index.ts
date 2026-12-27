@@ -1,4 +1,5 @@
 import type { Server } from "node:http";
+import { getHeapStatistics } from "node:v8";
 import { createIngressProvider, ingressPort, unwrapEnvFromKeyManager } from "@rakazo/adapters";
 import { deadlineSignal } from "@rakazo/core";
 import { loadRootEnv } from "@rakazo/core/node/load-root-env";
@@ -17,7 +18,25 @@ import { RUN_DRAIN_SIGNAL, trackConnections } from "./http/drain.js";
 import { inboundOnly } from "./http/inbound-ingress.js";
 
 const logger = await createRootLogger(SERVICE_NAMES.api);
+
+function logMemory(phase: string) {
+  const memory = process.memoryUsage();
+  logger.info("api memory diagnostic", {
+    phase,
+    rss_mb: Math.round(memory.rss / 1024 / 1024),
+    heap_used_mb: Math.round(memory.heapUsed / 1024 / 1024),
+    heap_total_mb: Math.round(memory.heapTotal / 1024 / 1024),
+    heap_limit_mb: Math.round(getHeapStatistics().heap_size_limit / 1024 / 1024),
+    external_mb: Math.round(memory.external / 1024 / 1024),
+    array_buffers_mb: Math.round(memory.arrayBuffers / 1024 / 1024),
+  });
+}
+
 const stopStallWatch = watchEventLoopStalls("api.event_loop_stalled");
+logMemory("before createApp");
+
+const memoryDiagnostic = setInterval(() => logMemory("interval"), 10_000);
+memoryDiagnostic.unref();
 
 try {
   const env = loadEnv();
@@ -27,6 +46,7 @@ try {
       logger,
     },
   );
+  logMemory("after createApp");
   void bestEffort("warm plugin marketplace", warmPluginMarketplace());
   const server = serve({ fetch: app.fetch, port: env.port, hostname: env.apiHost }, () => {
     logger.info("api listening", { "http.host": env.apiHost, "http.port": env.port });
