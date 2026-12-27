@@ -47,7 +47,17 @@ try {
     },
   );
   logMemory("after createApp");
-  void bestEffort("warm plugin marketplace", warmPluginMarketplace());
+  void bestEffort(
+    "warm plugin marketplace",
+    (async () => {
+      logMemory("before marketplace warmup");
+      try {
+        await warmPluginMarketplace();
+      } finally {
+        logMemory("after marketplace warmup");
+      }
+    })(),
+  );
   const server = serve({ fetch: app.fetch, port: env.port, hostname: env.apiHost }, () => {
     logger.info("api listening", { "http.host": env.apiHost, "http.port": env.port });
   });
