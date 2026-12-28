@@ -9,5 +9,6 @@ RUN /tmp/apt-security.sh \
   && /tmp/apt-security.sh --check && rm -f /tmp/apt-security.sh
 COPY --chmod=755 infra/railway/start.sh infra/railway/
 COPY --chmod=755 infra/render/start.sh infra/render/
+COPY --chmod=755 infra/render/api-only.sh infra/render/
 ENTRYPOINT ["/usr/bin/tini", "-g", "--"]
 CMD ["bash", "infra/render/start.sh"]
